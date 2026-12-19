@@ -1,5 +1,3 @@
-#!/usr/bin/python3
-
 from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
@@ -47,7 +45,6 @@ class KGEModel(nn.Module):
         self.entity_dim = hidden_dim * 2 if double_entity_embedding else hidden_dim
         self.relation_dim = hidden_dim * 2 if double_relation_embedding else hidden_dim
 
-        ''' Intialize embeddings '''
         if self.init == 'crawl':
             self.entity_embedding = nn.Parameter(torch.from_numpy(self.E_init))
             self.relation_embedding = nn.Parameter(torch.from_numpy(self.R_init))
@@ -62,20 +59,10 @@ class KGEModel(nn.Module):
         if model_name == 'pRotatE' or model_name == 'new_rotate':
             self.modulus = nn.Parameter(torch.Tensor([[0.5 * self.embedding_range.item()]]))
 
-        # Do not forget to modify this line when you add a new model in the "forward" function
         if model_name not in ['TransE']:
             raise ValueError('model %s not supported' % model_name)
 
     def forward(self, sample, mode='single'):
-        '''
-        Forward function that calculate the score of a batch of triples.
-        In the 'single' mode, sample is a batch of triple.
-        In the 'head-batch' or 'tail-batch' mode, sample consists two part.
-        The first part is usually the positive sample.
-        And the second part is the entities in the negative samples.
-        Because negative samples and positive samples usually share two elements
-        in their triple ((head, relation) or (relation, tail)).
-        '''
 
         if mode == 'single':
             batch_size, negative_sample_size = sample.size(0), 1
@@ -226,9 +213,6 @@ class KGEModel(nn.Module):
 
     @staticmethod
     def train_step(args, model, optimizer, train_iterator):
-        '''
-        A single train step. Apply back-propation and return the loss
-        '''
         negative_sample_size = int(args.single_negative_sample_size)
         gamma = torch.full((1, negative_sample_size), float(args.single_gamma))
 
@@ -277,11 +261,8 @@ class KGEModel(nn.Module):
 
     @staticmethod
     def cross_train_step(args, model, optimizer, seed_iterator):
-        '''
-        A single train step. Apply back-propation and return the loss
-        '''
         negative_sample_size = int(args.cross_negative_sample_size)
-        gamma = torch.full((1, negative_sample_size), float(args.cross_gamma))  # 返回大小为sizes,单位值为fill_value的矩阵
+        gamma = torch.full((1, negative_sample_size), float(args.cross_gamma))
 
         model.train()
         optimizer.zero_grad()
@@ -330,9 +311,6 @@ class KGEModel(nn.Module):
 
 
     def set_logger(self):
-        '''
-        Write logs to checkpoint and console
-        '''
 
         if self.p.do_train:
             log_file = os.path.join(self.p.out_path or self.p.init_checkpoint, 'train.log')
@@ -354,8 +332,4 @@ class KGEModel(nn.Module):
 
 
     def log_metrics(self, mode, step, metrics):
-        '''
-        Print the evaluation logs
-        '''
-        # for metric in metrics:
         logging.info('%s %s at step %d: %f' % (mode, 'loss', step, metrics['loss']))

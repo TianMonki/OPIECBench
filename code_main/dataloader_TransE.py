@@ -1,5 +1,3 @@
-#!/usr/bin/python3
-
 from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
@@ -39,7 +37,6 @@ class TrainDataset(Dataset):
         while negative_sample_size < self.negative_sample_size:
             negative_sample = np.random.randint(self.nentity, size=self.negative_sample_size * 2)
             if self.mode == 'head-batch':
-                # 判重 返回布尔类型数组
                 mask = np.in1d(
                     negative_sample,
                     self.true_head[(relation, tail)],
@@ -66,7 +63,6 @@ class TrainDataset(Dataset):
 
         return positive_sample, negative_sample, subsampling_weight, self.mode
 
-    # 如何堆叠样本 成对
     @staticmethod
     def collate_fn(data):
         positive_sample = torch.stack([_[0] for _ in data], dim=0)
@@ -77,10 +73,6 @@ class TrainDataset(Dataset):
 
     @staticmethod
     def count_frequency(triples, start=4):
-        '''
-        Get frequency of a partial triple like (head, relation) or (relation, tail)
-        The frequency will be used for subsampling like word2vec
-        '''
         count = {}
         for head, relation, tail in triples:
             if (head, relation) not in count:
@@ -96,12 +88,6 @@ class TrainDataset(Dataset):
 
     @staticmethod
     def get_true_head_and_tail(triples):
-        '''
-        Build a dictionary of true triples that will
-        be used to filter these true triples for negative sampling
-        '''
-        # head tail字典
-        # tuple为key list为value
         true_head = {}
         true_tail = {}
 
@@ -120,7 +106,6 @@ class TrainDataset(Dataset):
 
         return true_head, true_tail
 
-# exchange triples
 class SeedDataset(Dataset):
     def __init__(self, triples, side_info, nentity, nrelation, negative_sample_size, mode, seed_sim, topks):
         self.len = len(triples)
@@ -193,10 +178,6 @@ class SeedDataset(Dataset):
 
     @staticmethod
     def count_frequency(triples, start=4):
-        '''
-        Get frequency of a partial triple like (head, relation) or (relation, tail)
-        The frequency will be used for subsampling like word2vec
-        '''
         count = {}
         for head, relation, tail in triples:
             if (head, relation) not in count:
@@ -212,10 +193,6 @@ class SeedDataset(Dataset):
 
     @staticmethod
     def get_true_head_and_tail(triples):
-        '''
-        Build a dictionary of true triples that will
-        be used to filter these true triples for negative sampling
-        '''
 
         true_head = {}
         true_tail = {}
@@ -251,9 +228,6 @@ class BidirectionalOneShotIterator(object):
 
     @staticmethod
     def one_shot_iterator(dataloader):
-        '''
-        Transform a PyTorch Dataloader into python iterator
-        '''
         while True:
             for data in dataloader:
                 yield data

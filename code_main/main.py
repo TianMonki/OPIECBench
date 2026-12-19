@@ -1,10 +1,9 @@
 from utils import *
-from preprocessing import SideInfo  # For processing data and side information
+from preprocessing import SideInfo
 from embedding_final import Embeddings
 import os, argparse, pickle, codecs, shutil
 from collections import defaultdict as ddict
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
-''' *************************************** DATASET PREPROCESSING **************************************** '''
 
 class DUVK_Main(object):
 
@@ -13,12 +12,11 @@ class DUVK_Main(object):
         self.read_triples()
 
     def read_triples(self):
-        fname = self.p.out_path + self.p.file_triples  # File for storing processed triples
-        self.triples_list = []  # List of all triples in the dataset
-        self.amb_ent = ddict(int)  # Contains ambiguous entities in the dataset
-        self.amb_mentions = {}  # Contains all ambiguous mentions
-        # 首字母缩略
-        self.isAcronym = {}  # Contains all mentions which can be acronyms
+        fname = self.p.out_path + self.p.file_triples
+        self.triples_list = []
+        self.amb_ent = ddict(int)
+        self.amb_mentions = {}
+        self.isAcronym = {}
 
         print('dataset:', args.dataset)
         if args.dataset in {'name_ambi', 'ent_multi'}:
@@ -29,7 +27,6 @@ class DUVK_Main(object):
             print('load dataset:', dataset_file)
             self.triples_list = pickle.load(open('../data/' + args.dataset + '/' + dataset_file, 'rb'))
 
-            ''' Ground truth clustering '''
             self.true_ent2clust = ddict(set)
             for trp in self.triples_list:
                 sub_u = trp['triple_unique'][0]
@@ -47,7 +44,7 @@ class DUVK_Main(object):
                         trp['raw_triple'] = trp['triple']
                         sub, rel, obj = map(str, trp['triple'])
 
-                        if len(sub) == 0 or len(rel) == 0 or len(obj) == 0: continue  # Ignore incomplete triples
+                        if len(sub) == 0 or len(rel) == 0 or len(obj) == 0: continue
 
                         trp['triple'] = [sub, rel, obj]
                         trp['triple_unique'] = [sub + '|' + str(trp['_id']), rel + '|' + str(trp['_id']),
@@ -56,7 +53,7 @@ class DUVK_Main(object):
                         trp['ent_lnk_obj'] = trp['entity_linking']['object']
                         trp['true_sub_link'] = trp['true_link']['subject']
                         trp['true_obj_link'] = trp['true_link']['object']
-                        trp['rel_info'] = trp['kbp_info']  # KBP side info for relation
+                        trp['rel_info'] = trp['kbp_info']
 
                         self.triples_list.append(trp)
 
@@ -66,27 +63,6 @@ class DUVK_Main(object):
                 with open(fname) as f:
                     self.triples_list = [json.loads(triple) for triple in f.read().split('\n')]
 
-            ''' Ground truth clustering '''
-            # self.true_ent2clust = ddict(set)
-            # for trp in self.triples_list:
-            #     sub_u = trp['triple_unique'][0]
-            #     wiki_link = trp['true_sub_link']
-            #     if wiki_link in self.red
-            #     self.true_ent2clust[sub_u].add(trp['true_sub_link'])
-            # self.true_clust2ent = invertDic(self.true_ent2clust, 'm2os')
-
-        ''' Identifying ambiguous entities '''
-        # amb_clust = {}
-        # for trp in self.triples_list:
-        #     sub = trp['triple'][0]
-        #     for tok in sub.split():
-        #         amb_clust[tok] = amb_clust.get(tok, set())
-        #         amb_clust[tok].add(sub)
-        #
-        # for rep, clust in amb_clust.items():
-        #     if rep in clust and len(clust) >= 3:
-        #         self.amb_ent[rep] = len(clust)
-        #         for ele in clust: self.amb_mentions[ele] = 1
 
         print('self.triples_list:', type(self.triples_list), len(self.triples_list))
         print('self.true_clust2ent:', len(self.true_clust2ent))
@@ -109,13 +85,7 @@ class DUVK_Main(object):
         if not checkFile(fname1) or not checkFile(fname2):
             embed = Embeddings(self.p, self.side_info, true_ent2clust=self.true_ent2clust,
                                true_clust2ent=self.true_clust2ent, triple_list=self.triples_list)
-            # Run the paper's complete pipeline: Stage 1 followed by Stage 2.
             embed.fit()
-            # self.ent2embed = embed.ent2embed  # Get the learned NP embeddings
-            # self.rel2embed = embed.rel2embed  # Get the learned RP embeddings
-            #
-            # pickle.dump(self.ent2embed, open(fname1, 'wb'))
-            # pickle.dump(self.rel2embed, open(fname2, 'wb'))
         else:
             self.ent2embed = pickle.load(open(fname1, 'rb'))
             self.rel2embed = pickle.load(open(fname2, 'rb'))
@@ -140,7 +110,6 @@ if __name__ == '__main__':
     parser.add_argument('-entity_EL_threshold', dest='entity_EL_threshold', default=0, help='entity_EL_threshold')
     parser.add_argument('-relation_EL_threshold', dest='relation_EL_threshold', default=0, help='relation_EL_threshold')
 
-    # system settings
     parser.add_argument('-embed_init', dest='embed_init', default='crawl', choices=['crawl', 'random'],
                         help='Method for Initializing NP and Relation embeddings')
     parser.add_argument('-embed_loc', dest='embed_loc', default='../init_dict/crawl-300d-2M.vec',
@@ -219,11 +188,9 @@ if __name__ == '__main__':
     parser.add_argument('--nrelation', type=int, default=0, help='DO NOT MANUALLY SET')
     parser.add_argument('-embed_dims', dest='embed_dims', default=300, type=int, help='Embedding dimension')
 
-    # word2vec and iteration hyper-parameters
     parser.add_argument('-retrain_literal_embeds', dest='retrain_literal_embeds', default=True,
                         help='retrain_literal_embeds')
 
-    # Clustering hyper-parameters
     parser.add_argument('-linkage', dest='linkage', default='complete', choices=['complete', 'single', 'average'],
                         help='HAC linkage criterion')
     parser.add_argument('-metric', dest='metric', default='cosine',
@@ -233,27 +200,25 @@ if __name__ == '__main__':
     parser.add_argument('-true_seed_num', dest='true_seed_num', default=2361, type=int)
     args = parser.parse_args()
 
-    # if args.name == None: args.name = args.dataset + '_' + args.split + '_' + time.strftime(
-    #     "%d_%m_%Y") + '_' + time.strftime("%H:%M:%S")
     if args.name == None: args.name = args.dataset + '_' + args.split + '_' + '1'
 
-    args.file_triples = '/triples.txt'  # Location for caching triples
-    args.file_entEmbed = '/embed_ent.pkl'  # Location for caching learned embeddings for noun phrases
-    args.file_relEmbed = '/embed_rel.pkl'  # Location for caching learned embeddings for relation phrases
-    args.file_entClust = '/cluster_ent.txt'  # Location for caching Entity clustering results
-    args.file_relClust = '/cluster_rel.txt'  # Location for caching Relation clustering results
-    args.file_sideinfo = '/side_info.txt'  # Location for caching side information extracted for the KG (for display)
-    args.file_sideinfo_pkl = '/side_info.pkl'  # Location for caching side information extracted for the KG (binary)
-    args.file_results = '/results.json'  # Location for loading hyperparameters
+    args.file_triples = '/triples.txt'
+    args.file_entEmbed = '/embed_ent.pkl'
+    args.file_relEmbed = '/embed_rel.pkl'
+    args.file_entClust = '/cluster_ent.txt'
+    args.file_relClust = '/cluster_rel.txt'
+    args.file_sideinfo = '/side_info.txt'
+    args.file_sideinfo_pkl = '/side_info.pkl'
+    args.file_results = '/results.json'
 
-    args.out_path = args.out_dir + '/' + args.name  # Directory for storing output
+    args.out_path = args.out_dir + '/' + args.name
     print('args.out_path:', args.out_path)
     print('args.reset:', args.reset)
-    args.data_path = args.data_dir + '/' + args.dataset + '/' + args.dataset + '_' + args.split  # Path to the dataset
+    args.data_path = args.data_dir + '/' + args.dataset + '/' + args.dataset + '_' + args.split
     if args.reset:
         shutil.rmtree(args.out_path, ignore_errors=True)
     os.makedirs(args.out_path, exist_ok=True)
 
-    duvk = DUVK_Main(args)  # Loading KG triples
-    duvk.get_sideInfo()  # Side Information Acquisition
-    duvk.embedKG()  # Learning embedding for Noun and relation phrases
+    duvk = DUVK_Main(args)
+    duvk.get_sideInfo()
+    duvk.embedKG()

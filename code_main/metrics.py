@@ -1,10 +1,3 @@
-'''
-Implementation of different metrics used for evaluating CESI results
-
-C: Clusters produced by algorithm
-E: Gold standard cluster
-'''
-
 import itertools, sys
 from collections import Counter
 
@@ -21,7 +14,6 @@ def votePrecision(C_clust2ele, E_ele2clust, nonsingle_num):
             cnt = Counter(res)
             most_common_ele = cnt.most_common(1)
             num_prec += most_common_ele[0][1]
-            # if most_common_ele[0][1] >
 
     return float(num_prec) / float(nonsingle_num)
 
@@ -33,7 +25,6 @@ def macroPrecision(C_clust2ele, E_ele2clust):
         res = set()
         for ele in cluster:
             if ele not in E_ele2clust:
-                # sys.stdout.write('.')
                 continue
             if isFirst:
                 res = E_ele2clust[ele]
@@ -44,7 +35,6 @@ def macroPrecision(C_clust2ele, E_ele2clust):
 
         if len(res) == 1:
             num_prec += 1
-        # else:print('res:', len(res), res)
         elif len(res) > 1:
             print('ERROR In Clustering micro!!!')
 
@@ -62,7 +52,6 @@ def microPrecision(C_clust2ele, E_ele2clust):
 
         for ent in cluster:
             if ent not in E_ele2clust:
-                # sys.stdout.write('.')
                 continue
             for ele in E_ele2clust[ent]:
                 freq_map[ele] = freq_map.get(ele, 0)
@@ -86,12 +75,10 @@ def pairPrecision(C_clust2ele, E_ele2clust):
 
         for e1, e2 in all_pairs:
             if e1 not in E_ele2clust or e2 not in E_ele2clust:
-                # sys.stdout.write('.')
                 continue
 
             res = E_ele2clust[e1].intersection(E_ele2clust[e2])
             if len(res) == 1: num_hit += 1
-        # elif len(res) > 1: print( 'ERROR In Clustering pairwise!!!')
 
     if num_pairs == 0: return 0
     return float(num_hit) / float(num_pairs)
@@ -116,7 +103,6 @@ def pairwiseMetric(C_clust2ele, E_ele2clust, E_clust2ent):
     if num_C_pairs == 0 or num_E_pairs == 0:
         return 1e-6, 1e-6
 
-    # print( num_hit, num_C_pairs, num_E_pairs)
     return float(num_hit) / float(num_C_pairs), float(num_hit) / float(num_E_pairs)
 
 

@@ -1,14 +1,8 @@
-'''
-Side Information Acquisition module
-'''
-
 from utils import *
 import pdb, itertools
 from nltk.corpus import stopwords
 from utils import *
 import pickle
-
-'''*************************************** INPUT CLASS ********************************************'''
 
 
 class SideInfo(object):
@@ -16,7 +10,6 @@ class SideInfo(object):
         self.p = args
         self.file = open(self.p.out_path + '/side_info.txt', 'w')
         self.triples = triples_list
-        # self.ent_link_des = pickle.load(open(self.p.data_dir + '/ent_link/ent_link_des', 'rb'))
         self.initVariables()
         self.process()
 
@@ -36,8 +29,7 @@ class SideInfo(object):
         fname25 = self.folder_to_make + '/self.ent_link_dict'
         if not checkFile(fname1) or not checkFile(fname24):
             print('generate side_info')
-            # ent1List, relList, ent2List = [], [], []  # temp variables
-            ent1List, relList, ent2List = [], [], []  # temp variables
+            ent1List, relList, ent2List = [], [], []
             self.sentence_List, self.triple_List = [], []
             self.ent_link_dict = dict()
             self.ent2triple_id_list, self.sub2triple_id_list, self.rel2triple_id_list = dict(), dict(), dict()
@@ -53,26 +45,10 @@ class SideInfo(object):
             triple_num, sentence_num = 0, 0
 
             uni_link, sub_set, sub_set_old = set(), set(), set()
-            # sub_match_pair = {}
-            for triple in self.triples:  # Get all subject, objects and relations
+            for triple in self.triples:
                 sub, rel, obj = triple[self.triple_str][0], triple[self.triple_str][1], triple[self.triple_str][2]
                 ent1List.append(sub)
                 sub_set.add(sub)
-                # NP = triple['subject']
-                # np_string = str()
-                # if len(NP) > 1:  # start combine words to a np
-                #     for NP_word in NP:
-                #         word = NP_word['word']
-                #         np_string = np_string + word + ' '
-                #     np_string = np_string.strip()
-                # else:  # start combine word to a np
-                #     NP_word = NP[0]
-                #     np_string = NP_word['word']
-                # sub_set_old.add(np_string)
-                # if np_string not in sub_match_pair:
-                #     sub_match_pair[np_string] = set()
-                # sub_match_pair[np_string].add(sub)
-                # uni_link.add(triple['subject_wiki_link'])
 
                 relList.append(rel)
                 ent2List.append(obj)
@@ -103,53 +79,14 @@ class SideInfo(object):
                     self.ent2triple_id_list.update({obj: [triple_num]})
                 else:
                     self.ent2triple_id_list[obj].append(triple_num)
-                # src_sentences
-                # for sentence in triple['src_sentences']:
                 self.sentence_List.append(triple['src_sentences'])
-                # if self.p.replace_h:
-                #     sentence = sentence.replace(str(triple[self.triple_str][0]), '')
-                # sentence_ = word_tokenize(sentence)
-                # sentence = str()
-                # for i in range(len(sentence_)):
-                #     w = sentence_[i]
-                #     if self.p.sentence_delete_stopwords:
-                #         if w not in stopwords.words('english'):
-                #             sentence += str(w)
-                #     else:
-                #         sentence += str(w)
-                #     if not i == len(sentence_) - 1:
-                #         sentence += ' '
-                # # print('sentence：', type(sentence), len(sentence), sentence)
-                # if len(sentence) == 0:
-                #     sentence += str(triple[self.triple_str][0])
-                # # print('sentence：', type(sentence), len(sentence), sentence)
-                # self.sentence_List.append(sentence)
-                # triple2sentence[triple_num].append(sentence_num)
-                # if len(self.sentence_List) == 0:
-                #     self.sentence_List.append(triple[self.triple_str][0])
-                #     # self.sentence_List.append(triple[self.triple_str][2])
-                # sentence_num += 1
                 triple_num += 1
             print('sub_set:', len(sub_set))
             print('relList:', len(relList))
             print('ent1List:', len(ent1List))
             print('ent2List:', len(ent2List))
             print('sentence_List:', len(self.sentence_List))
-            # print('triple2sentence:', len(triple2sentence))
-            # assert len(triple2sentence) == len(relList)
 
-            # for k, v in self.ent_link_des.items():
-            #     if k in sub_match_pair.keys():
-            #         if k == '4':
-            #             print()
-            #         for new_sub in list(sub_match_pair[k]):
-            #             self.ent_link_dict[new_sub] = {}
-            #             for sub_k, sub_v in v.items():
-            #                 if sub_k in uni_link:
-            #                     if len(sub_v) > 0:
-            #                         self.ent_link_dict[new_sub][sub_k] = sub_v
-            #                     else:
-            #                         self.ent_link_dict[new_sub][sub_k] = sub_k
 
             assume_rel, assume_sub, assume_obj = dict(), dict(), dict()
             for i in range(len(relList)):
@@ -176,9 +113,8 @@ class SideInfo(object):
             self.rel_list = list(assume_rel.keys())
             self.sub_list = list(assume_sub.keys())
             self.obj_list = list(assume_obj.keys())
-            self.ent_list = []  # self.ent_list 's order is self.sub_list + self.obj_list
+            self.ent_list = []
             self.ent_id2sentence_list = []
-            # print('assume_sub:', assume_sub)  # {'The Guardian': [0, 1], 'Guardian': [2], 'Franz Kafka': [3, 4], 'Kafka': [5],
 
             for i in range(len(self.sub_list)):
                 ent = self.sub_list[i]
@@ -200,28 +136,26 @@ class SideInfo(object):
                     for id in ids:
                         self.ent_id2sentence_list[index] += triple2sentence[id]
 
-            print('self.ent_id2sentence_list:', len(self.ent_id2sentence_list))  #
-            print('self.ent_list:', len(self.ent_list))  #
-            print('self.sub_list:', len(self.sub_list))  #
-            print('self.obj_list:', len(self.obj_list))  #
-            print('self.rel_list:', len(self.rel_list))  #
+            print('self.ent_id2sentence_list:', len(self.ent_id2sentence_list))
+            print('self.ent_list:', len(self.ent_list))
+            print('self.sub_list:', len(self.sub_list))
+            print('self.obj_list:', len(self.obj_list))
+            print('self.rel_list:', len(self.rel_list))
 
-            # Generate a unique id for each entity and relations
             self.ent2id = dict([(v, k) for k, v in enumerate(self.ent_list)])
             self.rel2id = dict([(v, k) for k, v in enumerate(self.rel_list)])
             self.sub2id = dict([(v, k) for k, v in enumerate(self.sub_list)])
             self.obj2id = dict([(v, k) for k, v in enumerate(self.obj_list)])
-            print('self.sub2id:', len(self.sub2id))  # 12295
-            print('self.obj2id:', len(self.obj2id))  # 14935
-            print('self.ent2id:', len(self.ent2id))  # 23735
-            print('self.rel2id:', len(self.rel2id))  # 18288
+            print('self.sub2id:', len(self.sub2id))
+            print('self.obj2id:', len(self.obj2id))
+            print('self.ent2id:', len(self.ent2id))
+            print('self.rel2id:', len(self.rel2id))
 
             self.isSub = {}
             for sub in self.sub_list:
                 self.isSub[self.ent2id[sub]] = 1
-            print('self.isSub:', len(self.isSub))  # 12295
+            print('self.isSub:', len(self.isSub))
 
-            # Get frequency of occurence of entities and relations
             for ele in ent1List:
                 ent = self.ent2id[ele]
                 self.ent_freq[ent] = self.ent_freq.get(ent, 0)
@@ -237,29 +171,27 @@ class SideInfo(object):
                 self.rel_freq[rel] = self.rel_freq.get(rel, 0)
                 self.rel_freq[rel] += 1
 
-            # Creating inverse mapping as well
             self.id2ent = invertDic(self.ent2id)
             self.id2rel = invertDic(self.rel2id)
             self.id2sub = invertDic(self.sub2id)
             self.id2obj = invertDic(self.obj2id)
-            # self.id2text = invertDic(self.text2id)
 
-            print('self.ent_freq:', len(self.ent_freq))  # 23735
-            print('self.rel_freq:', len(self.rel_freq))  # 18288
-            print('self.id2ent:', len(self.id2ent))  # 23735
-            print('self.id2rel:', len(self.id2rel))  # 18288
-            print('self.id2sub:', len(self.id2sub))  # 12295
-            print('self.id2obj:', len(self.id2obj))  # 14935
+            print('self.ent_freq:', len(self.ent_freq))
+            print('self.rel_freq:', len(self.rel_freq))
+            print('self.id2ent:', len(self.id2ent))
+            print('self.id2rel:', len(self.id2rel))
+            print('self.id2sub:', len(self.id2sub))
+            print('self.id2obj:', len(self.id2obj))
 
             for triple in self.triples:
                 trp = (
                     self.ent2id[triple[self.triple_str][0]], self.rel2id[triple[self.triple_str][1]],
                     self.ent2id[triple[self.triple_str][2]])
                 self.trpIds.append(trp)
-            print('self.trpIds:', len(self.trpIds))  # 35812
+            print('self.trpIds:', len(self.trpIds))
 
             self.sub2triple_sequence = dict()
-            for triple in self.triples:  # Get all subject, objects and relations
+            for triple in self.triples:
                 sub, rel, obj = triple[self.triple_str][0], triple[self.triple_str][1], triple[self.triple_str][2]
                 if sub not in self.sub2triple_sequence:
                     self.sub2triple_sequence.update({sub: [(rel, obj)]})
@@ -278,13 +210,6 @@ class SideInfo(object):
                 self.sub2triple_sequence[key] = ' '.join(val_list[0:256])
             print('self.sub2triple_sequence:', len(self.sub2triple_sequence))
 
-            # sum = 0
-            # for v in self.sub2triple_sequence.values():
-            #     if len(v) > 256:
-            #         sum = sum + 1
-            # rate = sum / len(self.sub2triple_sequence.keys())
-            # print(rate)
-            # self.max_length = max(len(v) for v in self.sub2triple_sequence.values())
 
             self.ent_id2triple_list = dict()
             self.ent_id2triple_id_list = dict()
@@ -351,17 +276,6 @@ class SideInfo(object):
             self.sub2triple_id_list = pickle.load(open(fname24, 'rb'))
             self.ent_link_dict = pickle.load(open(fname25, 'rb'))
 
-        # load ambi name
-        # filename = '../data/' + self.p.dataset + '/ambi_name'
-        # self.ambi_name = pickle.load(open(filename, 'rb'))
-        #
-        # common_ele = [ele for ele in self.obj_list if ele in self.ambi_name]
-        # common_ele_id = [self.ent2id[ele] for ele in common_ele]
-        # num = 0
-        # for id in self.trpIds:
-        #     obj_id = id[2]
-        #     if obj_id in common_ele_id:
-        #         num += 1
 
         if self.p.use_assume:
             self.triple_str = str('triple')
@@ -392,24 +306,23 @@ class SideInfo(object):
         print('self.rel2triple_id_list:', type(self.rel2triple_id_list), len(self.rel2triple_id_list))
         print()
 
-    ''' ATTRIBUTES DECLARATION '''
 
     def initVariables(self):
-        self.ent_list = None  # List of all entities
+        self.ent_list = None
         self.clean_ent_list = []
-        self.rel_list = None  # List of all relations
-        self.trpIds = []  # List of all triples in id format
+        self.rel_list = None
+        self.trpIds = []
         self.node = []
         self.seed_trpIds = []
         self.new_trpIds = []
 
-        self.ent2id = None  # Maps entity to its id (o2o)
-        self.rel2id = None  # Maps relation to its id (o2o)
-        self.id2ent = None  # Maps id to entity (o2o)
-        self.id2rel = None  # Maps id to relation (o2o)
+        self.ent2id = None
+        self.rel2id = None
+        self.id2ent = None
+        self.id2rel = None
 
-        self.ent_freq = {}  # Entity to its frequency
-        self.rel_freq = {}  # Relation to its frequency
+        self.ent_freq = {}
+        self.rel_freq = {}
 
         self.ent2name_seed = {}
         self.rel2name_seed = {}

@@ -4,12 +4,8 @@ import math
 
 from test_performance import upper_bound
 from helper import *
-# method-1
-# input_list [(),(),...,()]
 import pathlib
 import time
-# from avro.datafile import DataFileReader
-# from avro.io import DatumReader
 from collections import defaultdict as ddict
 from collections import Counter
 
@@ -73,12 +69,9 @@ if not pathlib.Path(filename4).is_file() or not pathlib.Path(filename10).is_file
         for name_occ in name_occs:
             name = name_occ[0]
             if name in np_ambi_dict.keys():
-                # first limitation
                 if np_ambi_dict[name] > 1.5 and np_ambi_dict[name] < 4:
-                # if np_ambi_dict[name] > 1.5 :
                     ent_multi_np_cnt_dict_cy[ent].append(name)
         names = ent_multi_np_cnt_dict_cy[ent]
-        # second limitation
         if 3 < len(names) < 10:
             for name in names:
                 for ent_occ in np_multi_ent_cnt_dict_cy[name]:
@@ -116,7 +109,6 @@ if not pathlib.Path(filename4).is_file() or not pathlib.Path(filename10).is_file
         multi_nps = ent_multi_np_cnt_dict_cy[ent]
         if (len(multi_nps)) > 1:
             for np in multi_nps:
-                # tps += np2ent_trpid_cnt_dict[(np, ent)][0:-1]
                 ent_trp_num += np2ent_trpid_cnt_dict[(np, ent)][-1]
                 trp_num += np2ent_trpid_cnt_dict[(np, ent)][-1]
         if ent_trp_num > 2:
@@ -131,9 +123,6 @@ if not pathlib.Path(filename4).is_file() or not pathlib.Path(filename10).is_file
     avg_ambi_entropy = ambi_entropy_sum / len(uni_name)
     print('avg_ambi_entropy : ', avg_ambi_entropy)
 
-    # avg_name_entropy = 0
-    # avg_name_entropy /= len(uni_name)
-    # print('avg_name_entropy : ', avg_name_entropy)
 
     pickle.dump(trpids, open(filename4, 'wb'))
     pickle.dump(uni_ent, open(filename5, 'wb'))
@@ -175,80 +164,3 @@ for trp in triples:
 true_clust2ent = invertDic(true_ent2clust, 'm2os')
 clust2ent = invertDic(ent2clust, 'm2os')
 upper_bound(uni_name, triples, true_clust2ent, true_ent2clust, clust2ent)
-
-# print('load data ... ')
-# np2ent_trpid_cnt_dict = pickle.load(open(filename1, 'rb'))
-# np_multi_ent_cnt_dict = pickle.load(open(filename2, 'rb'))
-# ent_multi_np_cnt_dict = pickle.load(open(filename3, 'rb'))
-# np_ambi_dict = dict()
-#
-# for name, ent_occs in np_multi_ent_cnt_dict.items():
-#     np_multi_ent_cnt_dict[name] = []
-#     for ent_occ in ent_occs:
-#         if ent_occ[1] > 1:
-#             np_multi_ent_cnt_dict[name].append(ent_occ)
-#     ent_occ_list = np_multi_ent_cnt_dict[name]
-#     if len(ent_occ_list) > 1:
-#         entropy = ambi_entropy(ent_occ_list)
-#         np_ambi_dict[name] = entropy
-#
-# np_ent_add_bool = dict()
-# trpids = []
-# for np_ent in np2ent_trpid_cnt_dict.keys():
-#     np_ent_add_bool[np_ent] = 0
-#
-# for ent, name_occs in ent_multi_np_cnt_dict.items():
-#     ent_multi_np_cnt_dict[ent] = []
-#     for name_occ in name_occs:
-#         name = name_occ[0]
-#         if name in np_ambi_dict.keys():
-#             # first limitation
-#             if np_ambi_dict[name] > 2 and np_ambi_dict[name] < 6:
-#                 ent_multi_np_cnt_dict[ent].append(name)
-#     names = ent_multi_np_cnt_dict[ent]
-#     # second limitation
-#     if len(names) > 3:
-#         for name in names:
-#             for ent_occ in np_multi_ent_cnt_dict[name]:
-#                 if np_ent_add_bool[(name, ent_occ[0])] == 0:
-#                     np_ent_add_bool[(name, ent_occ[0])] = 1
-#                     trpids += np2ent_trpid_cnt_dict[(name, ent_occ[0])][0:-1]
-#
-# print(len(trpids))
-
-# uni_name, uni_ent = [], []
-# for np_ent, flag in np_ent_add_bool.items():
-#     if flag == 1:
-#         name = np_ent[0]
-#         ent = np_ent[1]
-#         if name not in uni_name:
-#             uni_name.append(name)
-#         if ent not in uni_ent:
-#             uni_ent.append(ent)
-# ent_avg_occ = len(trpids) / len(uni_ent)
-# print('uni_name_len : ', len(uni_name))
-# print('uni_ent_len : ', len(uni_ent))
-# print('ent_avg_occ : ', ent_avg_occ)
-#
-# trp_num = 0
-# ent_trp_ratio = 0
-# tps = []
-# for ent in uni_ent:
-#     ent_trp_num = 0
-#     multi_nps = ent_multi_np_cnt_dict[ent]
-#     if (len(multi_nps)) > 1:
-#         for np in multi_nps:
-#             # tps += np2ent_trpid_cnt_dict[(np, ent)][0:-1]
-#             ent_trp_num += np2ent_trpid_cnt_dict[(np, ent)][-1]
-#             trp_num += np2ent_trpid_cnt_dict[(np, ent)][-1]
-#     if ent_trp_num > 2:
-#         ent_trp_ratio += 1
-#
-# ent_trp_ratio /= len(uni_ent)
-# print('ent_trp_ratio : ', ent_trp_ratio)
-#
-# ambi_entropy_sum = 0
-# for name in uni_name:
-#     ambi_entropy_sum += np_ambi_dict[name]
-# avg_ambi_entropy = ambi_entropy_sum / len(uni_name)
-# print('avg_ambi_entropy : ', avg_ambi_entropy)

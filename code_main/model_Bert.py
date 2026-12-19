@@ -1,5 +1,3 @@
-#!/usr/bin/python3
-
 from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
@@ -26,18 +24,11 @@ class InfoNCELoss(nn.Module):
         self.cosine_similarity = nn.CosineSimilarity(dim=-1)
 
     def forward(self, outputs, labels):
-        # batch_len = outputs.shape[0]
-        # outputs = outputs.view(batch_len, -1, outputs.shape[-1])  # (batch_size, 2 + neg, hidden_dim)
-        # 取正样本
-        outputs_pos = outputs[:, 0, :] # (batch_size, hidden_dim)
-        # 取所有样本（包括正负样本）
-        outputs_all = outputs[:, 1:, :]  # (batch_size, neg_samples, hidden_dim)
+        outputs_pos = outputs[:, 0, :]
+        outputs_all = outputs[:, 1:, :]
 
-        # 计算相似度
         pos_sim = self.cosine_similarity(outputs_pos.unsqueeze(1), outputs_all) / self.temperature
-        # labels = torch.zeros(batch_len, dtype=torch.long).to(device)  # 正样本标签为0
 
-        # 计算InfoNCE损失
         loss = nn.functional.cross_entropy(pos_sim, labels)
 
         return loss
@@ -57,25 +48,15 @@ class BertEmbeddingModel(nn.Module):
     def forward(self, sample):
         batch_tokenized = self.tokenizer.batch_encode_plus(sample, return_tensors='pt', truncation=True, padding=True,
                                                            max_length=self.max_length)
-        # input_ids = torch.tensor(batch_tokenized['input_ids']).to(device)
         inputs = {k: v.to(device) for k, v in batch_tokenized.items()}
-        # outputs = self.dense(self.bert(**inputs).last_hidden_state[:, 0, :])
         outputs = self.bert(**inputs).last_hidden_state[:, 0, :]
-        # embedding = outputs.detach().cpu().numpy()
         return outputs
 
-        # attention_mask = torch.tensor(batch_tokenized['attention_mask']).to(device)
-        # bert_output = self.bert(input_ids, attention_mask=attention_mask)
-        # bert_cls_hidden_state = bert_output[0][:, 0, :]
-        # # linear_output = self.dense(bert_cls_hidden_state)
-        # # return bert_cls_hidden_state, linear_output
-        # return bert_cls_hidden_state
 
     def get_embedding(self, text):
         inputs = self.tokenizer(text, return_tensors='pt', truncation=True, max_length=512)
         inputs = {k: v.to(device) for k, v in inputs.items()}
         outputs = self.bert(**inputs)[0][:, 0, :]
-        # outputs = self.dense(outputs)
         embedding = outputs.detach().cpu().numpy()
         return embedding
 
@@ -87,7 +68,6 @@ class Bert_Model(object):
         self.batch_size = 4
         self.negative_sample_size = 5
         self.epochs = 10
-        # self.lr = 0.005
         self.lr = 1e-3
         self.max_length = 512
         self.bert_embedding_model = BertEmbeddingModel(self.max_length, target_dim=768).to(device)
@@ -104,9 +84,6 @@ class Bert_Model(object):
 
         with torch.no_grad():
             for i in range(batch_count):
-                # bert_cls_hidden_state, linear_output = bert_embedding_model(batch_triple[i])
-                # for op in linear_output.cpu().numpy():
-                #     linear_outputs.append(op)
                 linear_output = self.bert_embedding_model(batch_triple[i])
                 for op in linear_output.cpu().numpy():
                     linear_outputs.append(op)
@@ -137,7 +114,6 @@ class Bert_Model(object):
     def load_state(self, iter):
         self.bert_embedding_model.load_state_dict(torch.load('../file/' + self.p.dataset + '_test/multi_view/semantic_view_' + str(iter) +'/biencoder.pth'))
 
-    # def fine_tune
     def fine_tune(self, seed_list_cano, seed_pair_lk, triple_list, ent_link_desc, tri_same_cls_id, tri_link_res, iter, high_tri_id):
         new_ent_link_des = {}
         for outer_key, inner_dict in ent_link_desc.items():
@@ -157,7 +133,6 @@ class Bert_Model(object):
             negative_sample_part = set(tri_same_cls_id[id1])
             if np1 != np2:
                 negative_sample_part.update(tri_same_cls_id[id2])
-            # available_samples = all_tri_sample & negative_sample_part
             available_samples = negative_sample_part - high_indices
             valid_samples = []
             for ns in available_samples:
@@ -186,24 +161,16 @@ class Bert_Model(object):
             pos_ent_desc = ent_link_desc[np][x]
             samples.append(cct_tri)
             samples.append(pos_ent_desc)
-            # negative_sample_list = []
-            # negative_sample_num = 0
             cand_ent_desc = ent_link_desc[np]
             cand_keys = set(cand_ent_desc.keys())
             cand_neg = cand_keys - {x}
             if len(cand_neg) >= self.negative_sample_size:
-                # while negative_sample_num < self.negative_sample_size:
                 negative_sample = sample(list(cand_neg), self.negative_sample_size)
             else:
                 remaining = self.negative_sample_size - len(cand_neg)
                 other_keys = new_ent_keys - cand_keys
                 addtion = sample(list(other_keys), remaining)
                 negative_sample = list(cand_neg) + addtion
-                # negative_sample_part = list(cand_ent_desc.keys())
-                # negative_sample_part.remove(x)
-                # negative_sample_num = self.negative_sample_size - len(negative_sample_part)
-                # negative_sample = sample([i for i in list(new_ent_link_des.keys()) if i not in list(cand_ent_desc.keys())],
-                #     negative_sample_num) + negative_sample_part
             for j in negative_sample:
                 samples.append(new_ent_link_des[j])
 
@@ -226,15 +193,7 @@ class Bert_Model(object):
                 labels = torch.zeros(batch_len, dtype=torch.int64).to(device)
                 outputs = self.bert_embedding_model(inputs)
                 outputs = outputs.view(batch_len, (2 + self.negative_sample_size), 768)
-                # outputs_pos = outputs[:, 0, :].unsqueeze(2)
-                # outputs_neg = outputs[:, 1:, :]
-                # logits = torch.matmul(outputs_neg, outputs_pos).squeeze(-1)
-                # pos_logits = torch.matmul(outputs[:, 0, :].unsqueeze(1), outputs[:, 1, :].unsqueeze(2)).squeeze(-1)
-                # neg_logits = torch.matmul(outputs[:, 0, :].unsqueeze(1), outputs[:, 2:, :].transpose(1, 2)).squeeze(1)
-                # pos_logits = pos_logits
-                # logits = torch.cat([pos_logits, neg_logits], dim=1)
                 loss = criterion(outputs, labels)
-                # early-stop
 
                 optimizer.zero_grad()
                 loss.backward()
@@ -245,9 +204,6 @@ class Bert_Model(object):
                     real_time = time.strftime("%Y_%m_%d") + ' ' + time.strftime("%H:%M:%S")
                     print(real_time, "Epoch: %d, Loss: %.4f" % (epoch, avg_epoch_loss))
 
-            # early_stopping(avg_epoch_loss)
-            # if early_stopping.early_stop:
-            #     break
 
         torch.save(self.bert_embedding_model.state_dict(),
                    '../file/' + self.p.dataset + '_test/multi_view/semantic_view_' + str(iter) +'/biencoder.pth')

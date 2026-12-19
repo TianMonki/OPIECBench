@@ -1,4 +1,4 @@
-from metrics import evaluate  # Evaluation metrics
+from metrics import evaluate
 from helper import *
 
 ave = True
@@ -39,7 +39,6 @@ def cluster_test(uni_name, triples, cluster_predict_list, cluster_list, true_ent
             clust2ent[cluster_id] = [sub_id]
     cesi_clust2ent = {}
     for rep, cluster in clust2ent.items():
-        # cesi_clust2ent[rep] = list(cluster)
         cesi_clust2ent[rep] = set(cluster)
     cesi_ent2clust = invertDic(cesi_clust2ent, 'm2os')
 

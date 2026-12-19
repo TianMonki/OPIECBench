@@ -7,7 +7,6 @@ from dataloader_TransE import *
 from model_TransE import KGEModel
 import pickle
 
-# device = torch.device(f"cuda:0" if torch.cuda.is_available() else "cpu")
 
 def pair2triples(seed_pair_list, ent_list, ent2id, id2ent, ent2triple_id_list, trpIds, entity_embedding, cos_sim,
                  is_cuda=False, high_confidence=False):
@@ -61,9 +60,6 @@ def pair2triples(seed_pair_list, ent_list, ent2id, id2ent, ent2triple_id_list, t
 
 
 class Train_Embedding_Model(object):
-    """
-    Learns embeddings for NPs and relation phrases
-    """
 
     def __init__(self, params, side_info, E_init, R_init):
         self.p = params
@@ -77,7 +73,6 @@ class Train_Embedding_Model(object):
 
     def train(self, input, new_ent_list):
         KGEModel.set_logger(self)
-        # num
         nentity, nrelation = len(new_ent_list), len(self.side_info.rel_list)
         train_triples = input
         logging.info('#train: %d' % len(train_triples))
@@ -85,10 +80,6 @@ class Train_Embedding_Model(object):
         self.nentity = nentity
         self.nrelation = nrelation
 
-        # logging.info('Model: %s' % self.p.model)
-        # logging.info('#entity: %d' % nentity)
-        # logging.info('#relation: %d' % nrelation)
-        # logging.info('#train: %d' % len(train_triples))
 
         kge_model = KGEModel(
             model_name=self.p.model,
@@ -113,7 +104,6 @@ class Train_Embedding_Model(object):
             kge_model = kge_model.cuda()
 
         if self.p.do_train:
-            # Set training dataloader iterator
             train_dataloader_head = DataLoader(
                 TrainDataset(train_triples, nentity, nrelation, self.p.single_negative_sample_size, 'head-batch'),
                 batch_size=self.p.single_batch_size,
@@ -132,7 +122,6 @@ class Train_Embedding_Model(object):
 
             self.train_iterator = BidirectionalOneShotIterator(train_dataloader_head, train_dataloader_tail)
 
-            # Set training configuration
             current_learning_rate = self.p.learning_rate
             optimizer = torch.optim.Adam(
                 filter(lambda p: p.requires_grad, kge_model.parameters()),
@@ -144,7 +133,6 @@ class Train_Embedding_Model(object):
                 warm_up_steps = self.p.max_steps // 2
 
         if self.p.init_checkpoint:
-            # Restore model from checkpoint directory
             logging.info('Loading checkpoint %s...' % self.p.init_checkpoint)
             checkpoint = torch.load(os.path.join(self.p.init_checkpoint, 'checkpoint'))
             init_step = checkpoint['step']
@@ -154,37 +142,19 @@ class Train_Embedding_Model(object):
                 warm_up_steps = checkpoint['warm_up_steps']
                 optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
         else:
-            # logging.info('Ramdomly Initializing %s Model...' % self.p.model)
             init_step = 0
 
         step = init_step
 
         logging.info('Start Training...')
-        # logging.info('init_step = %d' % init_step)
-        # logging.info('single_batch_size = %d' % self.p.single_batch_size)
-        # logging.info('single_negative_adversarial_sampling = %d' % self.p.single_negative_sample_size)
-        # logging.info('hidden_dim = %d' % self.p.hidden_dim)
-        # logging.info('single_gamma = %f' % self.p.single_gamma)
-        # logging.info('negative_adversarial_sampling = %s' % str(self.p.negative_adversarial_sampling))
         if self.p.negative_adversarial_sampling:
             pass
-            # logging.info('adversarial_temperature = %f' % self.p.adversarial_temperature)
         if self.p.use_cross_seed:
             pass
-            # logging.info('self.p.use_cross_seed = %f' % self.p.use_cross_seed)
-            # logging.info('self.p.update_seed = %f' % self.p.update_seed)
-            #
-            # logging.info('self.p.max_steps = %f' % self.p.max_steps)
-            # logging.info('self.p.turn_to_seed = %f' % self.p.turn_to_seed)
-            # logging.info('self.p.seed_max_steps = %f' % self.p.seed_max_steps)
-            # logging.info('self.p.update_seed_steps = %f' % self.p.update_seed_steps)
         else:
             pass
-            # logging.info('Do not use seeds ...')
 
-        # Set valid dataloader as it would be evaluated during training
         if self.p.do_train:
-            # logging.info('learning_rate = %d' % current_learning_rate)
             training_logs = []
 
         loss_list = []
@@ -199,7 +169,6 @@ class Train_Embedding_Model(object):
 
             if step >= warm_up_steps:
                 current_learning_rate = current_learning_rate / 10
-                # logging.info('Change learning_rate to %f at step %d' % (current_learning_rate, step))
                 optimizer = torch.optim.Adam(
                     filter(lambda p: p.requires_grad, kge_model.parameters()),
                     lr=current_learning_rate
@@ -210,142 +179,9 @@ class Train_Embedding_Model(object):
                 metrics = {}
                 for metric in training_logs[0].keys():
                     metrics[metric] = sum([log[metric] for log in training_logs]) / len(training_logs)
-                # KGEModel.log_metrics(self.p, 'Training average', step, metrics)
                 training_logs = []
 
         self.entity_embedding = kge_model.entity_embedding.detach().cpu().numpy()
         self.relation_embedding = kge_model.relation_embedding.detach().cpu().numpy()
 
         return self.entity_embedding, self.relation_embedding
-
-    # exchange triples
-    # def cross_train(self, kge_model, new_seed_trpIds, new_seed_sim, new_topks):
-    #     # num
-    #     nentity, nrelation = len(self.side_info.ent_list), len(self.side_info.rel_list)
-    #
-    #     self.nentity = nentity
-    #     self.nrelation = nrelation
-    #     self.new_seed_trpIds = new_seed_trpIds
-    #     self.new_seed_sim = new_seed_sim
-    #     self.new_topks = new_topks
-    #     self.kge_model = kge_model
-    #
-    #     KGEModel.set_logger(self)
-    #     logging.info('Model Parameter Configuration:')
-    #     for name, param in kge_model.named_parameters():
-    #         logging.info(
-    #             'Parameter %s: %s, require_grad = %s' % (name, str(param.size()), str(param.requires_grad)))
-    #
-    #     if self.p.cuda:
-    #         kge_model = kge_model.cuda()
-    #
-    #     if self.p.do_train:
-    #         # Set training configuration
-    #         current_learning_rate = self.p.learning_rate
-    #         optimizer = torch.optim.Adam(
-    #             filter(lambda p: p.requires_grad, kge_model.parameters()),
-    #             lr=current_learning_rate
-    #         )
-    #         if self.p.warm_up_steps:
-    #             warm_up_steps = self.p.warm_up_steps
-    #         else:
-    #             warm_up_steps = self.p.max_steps // 2
-    #
-    #     if self.p.init_checkpoint:
-    #         # Restore model from checkpoint directory
-    #         logging.info('Loading checkpoint %s...' % self.p.init_checkpoint)
-    #         checkpoint = torch.load(os.path.join(self.p.init_checkpoint, 'checkpoint'))
-    #         init_step = checkpoint['step']
-    #         kge_model.load_state_dict(checkpoint['model_state_dict'])
-    #         if self.p.do_train:
-    #             current_learning_rate = checkpoint['current_learning_rate']
-    #             warm_up_steps = checkpoint['warm_up_steps']
-    #             optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
-    #     else:
-    #         # logging.info('Ramdomly Initializing %s Model...' % self.p.model)
-    #         init_step = 0
-    #
-    #     step = init_step
-    #
-    #     logging.info('Start Training...')
-    #     logging.info('init_step = %d' % init_step)
-    #     logging.info('single_batch_size = %d' % self.p.single_batch_size)
-    #     logging.info('single_negative_adversarial_sampling = %d' % self.p.single_negative_sample_size)
-    #     logging.info('hidden_dim = %d' % self.p.hidden_dim)
-    #     logging.info('single_gamma = %f' % self.p.single_gamma)
-    #     logging.info('negative_adversarial_sampling = %s' % str(self.p.negative_adversarial_sampling))
-    #     if self.p.negative_adversarial_sampling:
-    #         logging.info('adversarial_temperature = %f' % self.p.adversarial_temperature)
-    #     if self.p.use_cross_seed:
-    #         logging.info('self.p.use_cross_seed = %f' % self.p.use_cross_seed)
-    #         logging.info('self.p.update_seed = %f' % self.p.update_seed)
-    #
-    #         logging.info('self.p.max_steps = %f' % self.p.max_steps)
-    #         logging.info('self.p.turn_to_seed = %f' % self.p.turn_to_seed)
-    #         logging.info('self.p.seed_max_steps = %f' % self.p.seed_max_steps)
-    #         logging.info('self.p.update_seed_steps = %f' % self.p.update_seed_steps)
-    #     else:
-    #         logging.info('Do not use seeds ...')
-    #
-    #     # Set valid dataloader as it would be evaluated during training
-    #
-    #     if self.p.do_train:
-    #         logging.info('learning_rate = %d' % current_learning_rate)
-    #
-    #         training_logs = []
-    #         # if self.p.use_cross_seed:
-    #         if len(new_seed_trpIds) > 0:
-    #             logging.info('#Seed: %d' % len(new_seed_trpIds))
-    #             seed_trpIds = new_seed_trpIds
-    #             seed_sim = new_seed_sim
-    #
-    #         seed_dataloader_head = DataLoader(
-    #             SeedDataset(seed_trpIds, self.side_info, nentity, nrelation, self.p.cross_negative_sample_size,
-    #                         'head-batch', seed_sim, new_topks),
-    #             batch_size=self.p.cross_batch_size,
-    #             shuffle=True,
-    #             num_workers=max(1, self.p.cpu_num // 2),
-    #             collate_fn=SeedDataset.collate_fn
-    #         )
-    #
-    #         seed_dataloader_tail = DataLoader(
-    #             SeedDataset(seed_trpIds, self.side_info, nentity, nrelation, self.p.cross_negative_sample_size,
-    #                         'tail-batch', seed_sim, new_topks),
-    #             batch_size=self.p.cross_batch_size,
-    #             shuffle=True,
-    #             num_workers=max(1, self.p.cpu_num // 2),
-    #             collate_fn=SeedDataset.collate_fn
-    #         )
-    #         self.seed_iterator = BidirectionalOneShotIterator(seed_dataloader_head, seed_dataloader_tail)
-    #
-    #         early_stopping = EarlyStopping(patience=10, delta=1)
-    #
-    #         for step in range(init_step, 20000):
-    #             if self.p.use_cross_seed:
-    #                 log = kge_model.cross_train_step(self.p, kge_model, optimizer, self.seed_iterator)
-    #                 training_logs.append(log)
-    #
-    #             if step >= warm_up_steps:
-    #                 current_learning_rate = current_learning_rate / 10
-    #                 logging.info('Change learning_rate to %f at step %d' % (current_learning_rate, step))
-    #                 optimizer = torch.optim.Adam(
-    #                     filter(lambda p: p.requires_grad, kge_model.parameters()),
-    #                     lr=current_learning_rate
-    #                 )
-    #                 warm_up_steps = warm_up_steps * 3
-    #
-    #             if step > 100 and step % self.p.log_steps == 0:
-    #                 metrics = {}
-    #                 for metric in training_logs[0].keys():
-    #                     metrics[metric] = sum([log[metric] for log in training_logs]) / len(training_logs)
-    #                 early_stopping(metrics['loss'])
-    #                 KGEModel.log_metrics(self.p, 'Training average', step, metrics)
-    #                 training_logs = []
-    #
-    #             if early_stopping.early_stop:
-    #                 break
-    #
-    #     self.entity_embedding = kge_model.entity_embedding.detach().cpu().numpy()
-    #     self.relation_embedding = kge_model.relation_embedding.detach().cpu().numpy()
-    #
-    #     return self.entity_embedding, self.relation_embedding

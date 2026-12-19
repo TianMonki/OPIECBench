@@ -4,8 +4,6 @@ import numpy as np
 
 from test_performance import upper_bound
 from helper import *
-# method-2
-# input_list [(),(),...,()]
 import pathlib
 import time
 from avro.datafile import DataFileReader
@@ -55,7 +53,6 @@ if not pathlib.Path(filename4).is_file() or not pathlib.Path(filename11).is_file
     np_ambi_dict = dict()
     for ent, nps in ent_multi_np_cnt_dict.items():
         ent_multi_np_cnt_dict[ent] = []
-        # first limitation ent multi-name
         if 4 < len(nps) < 10:
             ent_multi_np_cnt_dict[ent] = nps
 
@@ -65,16 +62,6 @@ if not pathlib.Path(filename4).is_file() or not pathlib.Path(filename11).is_file
     for np_ent in np2ent_trpid_cnt_dict.keys():
         np_ent_add_bool[np_ent] = 0
 
-    # cnt = {S
-    #     "01":0,
-    #     "12":0,
-    #     "23":0,
-    #     "34":0,
-    #     "45":0,
-    #     "56":0,
-    #     "67":0,
-    #     "78":0,
-    # }
     entropy_list = []
     for np, ent_list in np_multi_ent_cnt_dict.items():
         np_multi_ent_cnt_dict[np] = []
@@ -83,44 +70,21 @@ if not pathlib.Path(filename4).is_file() or not pathlib.Path(filename11).is_file
             if len(ent_multi_np_cnt_dict[ent]) > 0:
                 np_multi_ent_cnt_dict[np].append(ent_occ)
         new_ent_occ_list = np_multi_ent_cnt_dict[np]
-        # if len(new_ent_occ_list) > 1:
         entropy = ambi_entropy(new_ent_occ_list)
         np_ambi_dict[np] = entropy
         entropy_list.append(entropy)
-        # if 0<= entropy < 1:
-        #     cnt['01'] += 1
-        # if 1<= entropy < 2:
-        #     cnt['12'] += 1
-        # if 2<= entropy < 3:
-        #     cnt['23'] += 1
-        # if 3<= entropy < 4:
-        #     cnt['34'] += 1
-        # if 4<= entropy < 5:
-        #     cnt['45'] += 1
-        # if 5<= entropy < 6:
-        #     cnt['56'] += 1
-        # if 6<= entropy < 7:
-        #     cnt['67'] += 1
-        # if 7<= entropy < 8:
-        #     cnt['78'] += 1
-        # second limitation
         if entropy > 2 and entropy < 3:
             for new_ent_occ in new_ent_occ_list:
                 ent = new_ent_occ[0]
                 if len(ent_multi_np_cnt_dict[ent]) > 0:
                     for name in ent_multi_np_cnt_dict[ent]:
-                        # if name[0] == 'Kings':
-                        #     print()
                         np_ent_add_bool[(name[0], ent)] = 1
-    # print(cnt)
     uni_name = []
     uni_ent = []
     triples = []
     for np_ent, flag in np_ent_add_bool.items():
         if flag == 1:
             ids = np2ent_trpid_cnt_dict[np_ent][0:-1]
-            # if np_ent[0] == 'Kings':
-            #     print(ids)
             for id in ids:
                 triple = dict()
                 triple['subject_wiki_link'] = np_ent[1]
@@ -148,15 +112,11 @@ if not pathlib.Path(filename4).is_file() or not pathlib.Path(filename11).is_file
         for tp in np_multi_ent_cnt_dict[name]:
             if tp[0] in uni_ent:
                 total += tp[1]
-        # total += sum(tp[1] for tp in np_multi_ent_cnt_dict[name])
         np_multi_ent_cnt = [tp for tp in np_multi_ent_cnt_dict[name] if tp[0] in uni_ent]
         if len(np_multi_ent_cnt_dict[name]) > 1:
             np_multi_ent_cnt = sorted(np_multi_ent_cnt, key=lambda x: x[1], reverse=True)
             ambi_name_tri_tot += sum(tp[1] for tp in np_multi_ent_cnt)
             ambi_name_tri_rat += sum(tp[1] for tp in np_multi_ent_cnt[1:])
-            # for tp in np_multi_ent_cnt[1:]:
-            #     # if tp[0] in uni_ent:
-            #     ambi_name_tri_rat += tp[1]
             ambi_name.append(name)
             ambi_name_rate += 1
 
@@ -187,10 +147,6 @@ else:
     ent_multi_np_cnt_dict = pickle.load(open(filename10, 'rb'))
     ambi_name = pickle.load(open(filename11, 'rb'))
 
-# print(np_multi_ent_cnt_dict['Kings'])
-# for k in np2ent_trpid_cnt_dict.keys():
-#     if k[0] == 'Kings':
-#         print(np2ent_trpid_cnt_dict[k])
 true_ent2clust = ddict(set)
 ent2clust = ddict(set)
 np2most_occ_ent = dict()

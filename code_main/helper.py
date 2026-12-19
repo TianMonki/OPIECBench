@@ -8,8 +8,6 @@ import heapq
 from sklearn.metrics.pairwise import cosine_similarity
 
 
-# from torch.nn.functional import cosine_similarity
-
 def checkFile(filename):
     return pathlib.Path(filename).is_file()
 
@@ -17,16 +15,16 @@ def checkFile(filename):
 def invertDic(my_map, struct='o2o'):
     inv_map = {}
 
-    if struct == 'o2o':  # Reversing one-to-one dictionary
+    if struct == 'o2o':
         for k, v in my_map.items():
             inv_map[v] = k
 
-    elif struct == 'm2o':  # Reversing many-to-one dictionary
+    elif struct == 'm2o':
         for k, v in my_map.items():
             inv_map[v] = inv_map.get(v, [])
             inv_map[v].append(k)
 
-    elif struct == 'm2ol':  # Reversing many-to-one list dictionary
+    elif struct == 'm2ol':
         for k, v in my_map.items():
             for ele in v:
                 inv_map[ele] = inv_map.get(ele, [])
@@ -38,7 +36,7 @@ def invertDic(my_map, struct='o2o'):
                 inv_map[ele] = inv_map.get(ele, set())
                 inv_map[ele].add(k)
 
-    elif struct == 'ml2o':  # Reversing many_list-to-one dictionary
+    elif struct == 'ml2o':
         for k, v in my_map.items():
             for ele in v:
                 inv_map[ele] = inv_map.get(ele, [])
@@ -46,8 +44,6 @@ def invertDic(my_map, struct='o2o'):
     return inv_map
 
 
-# Get embedding of words from gensim word2vec model
-# clean_list == phr_list
 def getEmbeddings(model, phr_list, embed_dims):
     embed_list = []
     all_num, oov_num, oov_rate = 0, 0, 0
@@ -74,7 +70,6 @@ def getEmbeddings(model, phr_list, embed_dims):
     return np.array(embed_list)
 
 
-# embedding ndarray_list
 def getTopk(embedding, k):
     max_topks, cosines = [], []
     embedding = np.array(embedding)
@@ -91,19 +86,6 @@ def getTopk(embedding, k):
     return max_topks, cosines
 
 
-# def union_topk(str_topks, con_topks):
-#     union_topks = []
-#     for s, c in str_topks, con_topks:
-#         union_topks.append(list(set(s).union(set(c))))
-#     return union_topks
-#
-# def intersection_topk(str_topks, con_topks):
-#     intersection_topks = []
-#     for i in range(len(str_topks)):
-#         intersection_topks.append(list(set(str_topks[i]).intersection(set(con_topks[i]))))
-#
-#     return intersection_topks
-
 def merge_dicts(dict1, dict2, intersection_seed, union_seed):
     all_result = dict()
     intersection_result = dict()
@@ -118,42 +100,6 @@ def merge_dicts(dict1, dict2, intersection_seed, union_seed):
 
     return all_result, intersection_result, union_result
 
-
-# def merge_cls(seed_pairs, cls2trp):
-#     sets = [set(pair) for pair in seed_pairs]
-#
-#     i = 0
-#     while i < len(sets):
-#         merged = False
-#         j = i + 1
-#         while j < len(sets):
-#             if sets[i].intersection(sets[j]):
-#                 sets[i] = sets[i].union(sets[j])
-#                 del sets[j]
-#                 merged = True
-#             else:
-#                 j += 1
-#         if not merged:
-#             i += 1
-#
-#     merge_list = [tuple(sorted(s)) for s in sets]
-#     rm_index_list = sorted([idx for i in merge_list for idx in i], reverse=True)
-#
-#     cls2trp_cy = cls2trp.copy()
-#     for idx in rm_index_list:
-#         del cls2trp_cy[idx]
-#
-#     merge_cls2trp = []
-#     merge_cls2trp += cls2trp_cy
-#     for i in merge_list:
-#         trps = []
-#         for j in i:
-#             trps += cls2trp[j]
-#         merge_cls2trp.append(sorted(trps))
-#
-#     # merge_cls2trp += cls2trp_cy
-#
-#     return merge_cls2trp
 
 def merge_cls(seed_pairs, cls2trp):
     num_classes = len(cls2trp)
@@ -170,7 +116,6 @@ def merge_cls(seed_pairs, cls2trp):
 
     for i in range(num_classes):
         if i not in visited:
-            # 发现了一个新组（包括独立的节点）
             current_group_ids = []
             current_trps = []
 
@@ -187,7 +132,6 @@ def merge_cls(seed_pairs, cls2trp):
                         visited.add(neighbor)
                         stack.append(neighbor)
 
-            # 3. 保存这个连通分量的结果
             all_cls_groups.append(tuple(sorted(current_group_ids)))
             merged_trp_data.append(sorted(current_trps))
 
